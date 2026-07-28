@@ -916,13 +916,15 @@ async function startSeed(seed: number): Promise<void> {
   // stepping proves the injected-sample → physics wiring; `bot:true` drives the maze
   // to a win, proving the objective is completable through the shipped code path.
   stepFor(ms: number, bot = false): unknown {
-    const s = soloState;
+    const s = soloState ?? race?.state;
     if (!s) return null;
     const botCtrl = bot ? new SmartBot(s.maze) : null;
     const chunk = 1000 / 60;
     for (let t = 0; t < ms && !s.over; t += chunk) {
       const tilt = botCtrl ? botCtrl.tilt(s) : (activeSource?.tilt() ?? { x: 0, y: 0 });
-      stepGame(s, tilt, chunk);
+      // In a live round, drive through Race.step so status is gossiped; else solo.
+      if (soloState) stepGame(soloState, tilt, chunk);
+      else race?.step(tilt, chunk);
     }
     return { x: s.ball.x, y: s.ball.y, gemsLeft: s.gemsLeft, falls: s.falls, over: s.over, finished: s.finished, ms: s.elapsedMs };
   },
